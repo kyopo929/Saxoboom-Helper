@@ -1,0 +1,76 @@
+# Builds Saxoboom Helper, tries it on an Android emulator, and puts it at a fixed download link:
+#   https://github.com/kyopo929/saxoboom-helper/releases/download/android/saxoboom.apk
+# Needs one secret (Settings → Secrets and variables → Actions): SAXO_KEY_PASSWORD, any long password.
+# The first build makes the signing key, locked with that password. Later versions install over the old one.
+name: Android app
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['README.md', 'signing/**']
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: android
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      SAXO_KEY_PASSWORD: ${{ secrets.SAXO_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check the password secret is there
+        run: |
+          if [ -z "$SAXO_KEY_PASSWORD" ]; then echo "::error::Add the secret SAXO_KEY_PASSWORD (Settings → Secrets and variables → Actions), then run this again."; exit 1; fi
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Make the signing key (first build only)
+        run: |
+          mkdir -p signing
+          if [ ! -f signing/saxoboom.p12 ]; then
+            keytool -genkeypair -storetype PKCS12 -keystore signing/saxoboom.p12 -alias saxoboom -keyalg RSA -keysize 2048 -validity 36500 \
+              -dname "CN=Saxoboom Helper" -storepass "$SAXO_KEY_PASSWORD" -keypass "$SAXO_KEY_PASSWORD"
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add signing/saxoboom.p12
+            git commit -m "Signing key (locked with the SAXO_KEY_PASSWORD secret)"
+            git push
+          fi
+          keytool -list -keystore signing/saxoboom.p12 -storepass "$SAXO_KEY_PASSWORD" >/dev/null || { echo "::error::SAXO_KEY_PASSWORD doesn't open the saved key. Put back the password you first used."; exit 1; }
+      - name: Build
+        run: |
+          gradle --no-daemon assembleDebug assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk saxoboom.apk
+          cp app/build/outputs/apk/debug/app-debug.apk test.apk
+      - name: Let the emulator use hardware speed-up
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Try it on a test phone
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: false
+          script: bash tools/try.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: shots
+      - name: Put it at the download link
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          NOTES="Saxoboom Helper, version 1.${{ github.run_number }} ($(date -u +%Y-%m-%d)). On the phone, open https://github.com/${{ github.repository }}/releases/download/android/saxoboom.apk to download, then install."
+          if gh release view android >/dev/null 2>&1; then gh release edit android --notes "$NOTES"
+          else gh release create android --title "Saxoboom Helper" --notes "$NOTES" --latest; fi
+          gh release upload android saxoboom.apk --clobber
