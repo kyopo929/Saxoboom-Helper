@@ -28,6 +28,7 @@ final class Art {
     }
 
     void draw(Canvas c) {
+        halo(c);
         stroke(c, "M56 118V139M74 118V139", INK, 5, 255);
         shape(c, "M59 146H41Q41 135 56 136Z", RED);
         shape(c, "M71 146H89Q89 135 74 136Z", RED);
@@ -98,6 +99,34 @@ final class Art {
             c.restore();
         }
     }
+
+    /** A light edge around everything, like a sticker, so it shows on dark wallpapers too. */
+    private void halo(Canvas c) {
+        int edge = 0xFFFFF6E0;
+        stroke(c, "M56 118V139M74 118V139M94 86Q112 92 104 108", edge, 11, 255);
+        stroke(c, "M59 146H41Q41 135 56 136ZM71 146H89Q89 135 74 136Z", edge, 9, 255);
+        spot(c, 103, 110, edge);
+        c.save();
+        if (!asleep) c.rotate(arm, 38, 80);
+        stroke(c, asleep ? "M38 82Q22 92 28 108" : "M38 80Q18 82 14 60", edge, 11, 255);
+        spot(c, asleep ? 28 : 14, asleep ? 110 : 56, edge);
+        c.restore();
+        stroke(c, "M48 24Q48 8 32 11L18 17", edge, 18, 255);
+        stroke(c, "M19 16L5 22", edge, 16, 255);
+        stroke(c, "M39 22H58", edge, 13, 255);
+        stroke(c, "M41 22H56L61 86Q63 97 70 94Q76 91 73 78L64 55L110 47Q98 66 96 90Q92 124 64 124Q36 124 36 92Z", edge, 9, 255);
+        c.save();
+        c.rotate(-9, 87, 51);
+        fill.setColor(edge);
+        c.drawOval(58.5f, 39.5f, 115.5f, 62.5f, fill);
+        c.restore();
+        fill.setColor(edge);
+        c.drawCircle(38, 54, 16.5f, fill);
+        c.drawCircle(60, 54, 16.5f, fill);
+        if (!asleep) stroke(c, "M27 38Q35 32 42 37M57 37Q64 32 71 38", edge, 9.5f, 255);
+        if (ninja) stroke(c, "M36 33L18 26L22 36L14 43L36 40Z", edge, 9, 255);
+    }
+    private void spot(Canvas c, float x, float y, int color) { fill.setColor(color); c.drawCircle(x, y, 11, fill); }
 
     private static int fade(float p) { return (int) (255 * Math.sin(Math.PI * p)); }
 
