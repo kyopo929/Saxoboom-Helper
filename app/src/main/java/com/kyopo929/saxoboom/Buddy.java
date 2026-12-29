@@ -421,6 +421,8 @@ public class Buddy extends Service {
         c.set(Calendar.SECOND, 0);
         return c.getTimeInMillis();
     }
+    /** For the emulator check. */
+    String state() { return view == null ? "off" : (view.getVisibility() == View.VISIBLE ? "shown " : "hidden ") + (bubble != null ? "bubble" : view.mode() == SaxView.SLEEP ? "asleep" : "awake"); }
     /** The Try it button in the app. */
     void demo(boolean big) {
         if (view == null) return;

@@ -17,4 +17,4 @@ Plain Java, no libraries. `app/src/main/java/com/kyopo929/saxoboom/`:
 
 It talks to Tally's `/mcp` address (`saxoboom/feed`, `saxoboom/later`, `saxoboom/add` in Tally's `api/_mcp.js`) with a key of its own that reaches tasks and calendar only.
 
-Every push to `main` builds it, tries it on an emulator (`tools/try.sh`, pictures under the run's **screenshots**), and publishes it. The app looks for a newer version twice a day and when it's opened.
+Every push to `main` builds it, tries it on an emulator (`tools/try.sh`, pictures on the `screenshots` branch), and publishes it. The app looks for a newer version twice a day and when it's opened.

@@ -21,6 +21,7 @@ public class TestReceiver extends BroadcastReceiver {
             } catch (RuntimeException e) { throw e; }
             if (b != null) b.tick();
         }
+        if (act.equals("state")) setResultData(b == null ? "off" : b.state());
         if (b == null) return;
         if (act.equals("today")) b.today();
         if (act.equals("solo")) b.playSolo();
